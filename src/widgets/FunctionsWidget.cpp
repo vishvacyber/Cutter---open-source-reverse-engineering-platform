@@ -528,6 +528,7 @@ FunctionsWidget::FunctionsWidget(MainWindow *main)
     setModels(functionProxyModel);
     ui->treeView->sortByColumn(FunctionModel::NameColumn, Qt::AscendingOrder);
     ui->treeView->setExpandsOnDoubleClick(false);
+    ui->treeView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     auto viewTypeGroup = new QActionGroup(titleContextMenu);
     actionHorizontal.setCheckable(true);
