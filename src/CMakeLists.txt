@@ -174,6 +174,12 @@ set(SOURCES
     dialogs/preferences/RizinConfigOptionsWidget.cpp
     dialogs/IntervalDialog.cpp
     dialogs/StringListDialog.cpp
+    tools/bindiff/DiffLoadDialog.cpp
+    core/BinDiff.cpp
+    core/CutterDiff.cpp
+    tools/bindiff/CutterDiffWindow.cpp
+    tools/bindiff/DiffWaitDialog.cpp
+    tools/bindiff/HexDiff.cpp
 )
 set(HEADER_FILES
     core/Cutter.h
@@ -356,6 +362,12 @@ set(HEADER_FILES
     dialogs/preferences/RizinConfigOptionsWidget.h
     dialogs/IntervalDialog.h
     dialogs/StringListDialog.h
+    tools/bindiff/DiffLoadDialog.h
+    core/BinDiff.h
+    core/CutterDiff.h
+    tools/bindiff/CutterDiffWindow.h
+    tools/bindiff/DiffWaitDialog.h
+    tools/bindiff/HexDiff.h
 )
 set(UI_FILES
     dialogs/AboutDialog.ui
@@ -440,6 +452,9 @@ set(UI_FILES
     dialogs/preferences/SymbolsOptionsWidget.ui
     dialogs/preferences/InterfaceOptionsWidget.ui
     dialogs/preferences/RizinConfigOptionsWidget.ui
+    tools/bindiff/DiffLoadDialog.ui
+    tools/bindiff/CutterDiffWindow.ui
+    tools/bindiff/DiffWaitDialog.ui
 )
 set(QRC_FILES
     resources.qrc
@@ -515,7 +530,9 @@ endif()
 set(CUTTER_SOURCES ${OPTIONS} ${UI_FILES} ${QRC_FILES} ${PLATFORM_RESOURCES} ${SOURCES} ${HEADER_FILES})
 source_group(TREE "${CMAKE_CURRENT_LIST_DIR}" FILES ${CUTTER_SOURCES})
 
-add_executable(Cutter ${CUTTER_SOURCES} ${BINDINGS_SOURCE})
+add_executable(Cutter ${CUTTER_SOURCES} ${BINDINGS_SOURCE}
+    tools/bindiff/CutterDiffWindow.h tools/bindiff/CutterDiffWindow.cpp tools/bindiff/CutterDiffWindow.ui
+)
 set_target_properties(Cutter PROPERTIES
         OUTPUT_NAME cutter
         RUNTIME_OUTPUT_DIRECTORY ..
@@ -592,6 +609,12 @@ if(CUTTER_ENABLE_PYTHON)
     endif()
 endif()
 
+if(CUTTER_ASAN)
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fdiagnostics-color=always -fsanitize=address,undefined -fno-omit-frame-pointer -fsanitize-address-use-after-scope")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fdiagnostics-color=always -fsanitize=address,undefined -fno-omit-frame-pointer -fsanitize-address-use-after-scope")
+    set(CMAKE_LINKER_FLAGS "${CMAKE_LINKER_FLAGS} -fdiagnostics-color=always -fsanitize=address,undefined -fno-omit-frame-pointer -fsanitize-address-use-after-scope")
+endif()
+
 if(TARGET KF${CUTTER_QT}::SyntaxHighlighting)
     target_link_libraries(Cutter PRIVATE KF${CUTTER_QT}::SyntaxHighlighting)
     target_compile_definitions(Cutter PRIVATE CUTTER_ENABLE_KSYNTAXHIGHLIGHTING)
@@ -602,11 +625,11 @@ if (CUTTER_APPIMAGE_BUILD)
 endif()
 
 if (CUTTER_PACKAGE_JSDEC)
-	target_compile_definitions(Cutter PRIVATE CUTTER_BUNDLE_JSDEC)
+        target_compile_definitions(Cutter PRIVATE CUTTER_BUNDLE_JSDEC)
 endif()
 
 if(APPLE AND CUTTER_ENABLE_PACKAGING AND CUTTER_USE_BUNDLED_RIZIN)
-	target_compile_definitions(Cutter PRIVATE MACOS_RZ_BUNDLED)
+        target_compile_definitions(Cutter PRIVATE MACOS_RZ_BUNDLED)
 endif()
 
 if(CUTTER_ENABLE_PACKAGING)
