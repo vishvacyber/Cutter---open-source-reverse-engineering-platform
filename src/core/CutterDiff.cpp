@@ -25,8 +25,9 @@ bool CutterDiff::initCores()
 {
     LOCK();
 
-    rz_core_free(coreA);
-    rz_core_free(coreB);
+    if (coreA || coreB) {
+        qInfo() << "preInit";
+    }
 
     coreA = rz_core_new();
     coreB = rz_core_new();
@@ -42,6 +43,7 @@ bool CutterDiff::initCores()
     coreB->print->scr_prompt = false;
     return true;
 fail:
+    qWarning() << "Core initialization has failed undefined behaviour expected.";
     rz_core_free(coreA);
     rz_core_free(coreB);
     return false;

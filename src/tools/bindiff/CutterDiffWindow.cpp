@@ -323,9 +323,9 @@ CutterDiffWindow::CutterDiffWindow(QWidget *parent)
       ui(new Ui::CutterDiffWindow)
 {
     ui->setupUi(this);
+    cutterDiff->initCores();
     ui->splitter->setSizes({ 250, 750 });
     ui->splitterHexView->setSizes({ 750, 250 });
-    cutterDiff->initCores();
     connect(bDiff, &BinDiff::complete, this, &CutterDiffWindow::onBinDiffCompleted);
     connect(ui->actionDiffNewFiles, &QAction::triggered, this,
             &CutterDiffWindow::onActionDiffNewFile);

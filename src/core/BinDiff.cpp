@@ -65,7 +65,6 @@ void BinDiff::run()
     continueRun = true;
     maxTotal = 1; // maxTotal must be at least 1.
     mutex.unlock();
-    cutterDiff->initCores();
     cutterDiff->openFiles(fileA, fileB);
     cutterDiff->analyzeCores(level);
     cutterDiff->syncConfig();
