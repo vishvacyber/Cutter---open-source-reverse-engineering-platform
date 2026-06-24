@@ -7,6 +7,7 @@
 #include "CutterConfig.h"
 #include "common/AnalysisTask.h"
 #include "common/BugReporting.h"
+#include "common/Configuration.h"
 #include "common/Helpers.h"
 #include "common/PythonManager.h"
 #include "common/RunScriptTask.h"
@@ -202,6 +203,7 @@ void MainWindow::initUI()
     connect(core, &CutterCore::showMemoryWidgetRequested, this,
             static_cast<void (MainWindow::*)()>(&MainWindow::showMemoryWidget));
     connect(core, &CutterCore::showAddressRequested, this, &MainWindow::showAddress);
+    connect(core, &CutterCore::seekChanged, this, &MainWindow::onSeekChanged);
 
     connect(core, &CutterCore::showTypeRequested, typesDock, [this](const QString &typeName) {
         typesDock->toggleDockWidget(true);
@@ -1128,6 +1130,10 @@ void MainWindow::setCurrentMemoryWidget(MemoryDockWidget *memoryWidget)
         lastSyncMemoryWidget = memoryWidget;
     }
     lastMemoryWidget = memoryWidget;
+
+    if (widgetSwitchHistoryPos >= 0 && widgetSwitchHistoryPos < widgetSwitchHistory.size()) {
+        widgetSwitchHistory[widgetSwitchHistoryPos] = memoryWidget->getType();
+    }
 }
 
 MemoryDockWidget *MainWindow::getLastMemoryWidget()
@@ -2061,5 +2067,48 @@ void MainWindow::setAvailableIOModeOptions()
         break;
     default:
         ui->actionReadOnly->setChecked(true);
+    }
+}
+
+void MainWindow::forceShowMemoryWidget(MemoryWidgetType type)
+{
+    for (auto &dock : dockWidgets) {
+        if (auto memoryWidget = qobject_cast<MemoryDockWidget *>(dock)) {
+            if (memoryWidget->getType() == type && memoryWidget->getSeekable()->isSynchronized()) {
+                memoryWidget->raiseMemoryWidget();
+                return;
+            }
+        }
+    }
+    auto memoryDockWidget = addNewMemoryWidget(type, Core()->getOffset());
+    memoryDockWidget->raiseMemoryWidget();
+}
+
+void MainWindow::onSeekChanged(RVA /*offset*/, CutterCore::SeekHistoryType type)
+{
+    if (type == CutterCore::SeekHistoryType::New) {
+        if (widgetSwitchHistoryPos >= 0
+            && widgetSwitchHistory.size() > widgetSwitchHistoryPos + 1) {
+            widgetSwitchHistory.erase(widgetSwitchHistory.begin() + widgetSwitchHistoryPos + 1,
+                                      widgetSwitchHistory.end());
+        }
+        MemoryWidgetType currentType =
+                lastMemoryWidget ? lastMemoryWidget->getType() : MemoryWidgetType::Disassembly;
+        widgetSwitchHistory.push_back(currentType);
+        widgetSwitchHistoryPos = widgetSwitchHistory.size() - 1;
+    } else if (type == CutterCore::SeekHistoryType::Undo) {
+        if (widgetSwitchHistoryPos > 0) {
+            widgetSwitchHistoryPos--;
+            if (Config()->getGlobalWidgetSwitchHistory()) {
+                forceShowMemoryWidget(widgetSwitchHistory[widgetSwitchHistoryPos]);
+            }
+        }
+    } else if (type == CutterCore::SeekHistoryType::Redo) {
+        if (widgetSwitchHistoryPos + 1 < widgetSwitchHistory.size()) {
+            widgetSwitchHistoryPos++;
+            if (Config()->getGlobalWidgetSwitchHistory()) {
+                forceShowMemoryWidget(widgetSwitchHistory[widgetSwitchHistoryPos]);
+            }
+        }
     }
 }
